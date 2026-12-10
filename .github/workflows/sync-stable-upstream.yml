@@ -1,0 +1,113 @@
+name: Sync stable upstream
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Update main after verification
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-stable-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      candidate: ${{ steps.merge.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge the latest stable release
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash .github/scripts/sync-stable-upstream.sh TecharoHQ/anubis \
+            web_cyber web/static/img web/static/sources \
+            web/index.templ lib/challenge/challengepage/explanation.templ \
+            xess/static/anubis-cyber.css xess/static/anubis-dialog.js
+
+      - name: Package the exact candidate
+        if: steps.merge.outputs.candidate != ''
+        run: |
+          git update-ref refs/heads/upstream-candidate HEAD
+          git bundle create "$RUNNER_TEMP/candidate.bundle" refs/heads/upstream-candidate "^$GITHUB_SHA"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.merge.outputs.candidate != ''
+        with:
+          name: upstream-candidate
+          path: ${{ runner.temp }}/candidate.bundle
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        if: steps.merge.outputs.candidate != ''
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        if: steps.merge.outputs.candidate != ''
+        with:
+          go-version-file: go.mod
+
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f
+        if: steps.merge.outputs.candidate != ''
+        with:
+          cache: false
+          target: wasm32-unknown-unknown
+
+      - uses: bytecodealliance/actions/wasmtime/setup@9152e710e9f7182e4c29ad218e4f335a7b203613
+        if: steps.merge.outputs.candidate != ''
+
+      - name: Build and test Anubis
+        if: steps.merge.outputs.candidate != ''
+        run: |
+          npm ci
+          npm run build
+          npm run test
+
+  publish:
+    needs: sync
+    if: needs.sync.outputs.candidate != '' && (github.event_name == 'schedule' || inputs.publish)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: upstream-candidate
+          path: ${{ runner.temp }}
+
+      - name: Update main
+        env:
+          CANDIDATE: ${{ needs.sync.outputs.candidate }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch "$RUNNER_TEMP/candidate.bundle" refs/heads/upstream-candidate
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          git merge-base --is-ancestor "$GITHUB_SHA" "$CANDIDATE"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=Authorization: Basic $auth" push origin "$CANDIDATE:refs/heads/main"
