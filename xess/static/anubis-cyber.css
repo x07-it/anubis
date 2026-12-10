@@ -1,0 +1,197 @@
+.cyber-page {
+  color-scheme: dark;
+  --background: #0a100c;
+  --text: #e7f2eb;
+  --text-selection: #3a6246;
+  --preformatted-background: #0c1510;
+  --link-foreground: #b6ef93;
+  --link-background: transparent;
+  --progress-bar-outline: 1px solid #598062;
+  --progress-bar-fill: #b6ef93;
+  --progress-bar-label: #102216;
+  --body-sans-font: Geist, system-ui, sans-serif;
+  --body-title-font: var(--body-sans-font);
+  --cyber-border: #355044;
+
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: clamp(0.75rem, 4vw, 2.5rem);
+  color: var(--text);
+  font-family: var(--body-sans-font);
+  background:
+    radial-gradient(ellipse at 50% 25%, #2b3c23, transparent 62%),
+    var(--background);
+}
+
+.cyber-page a {
+  color: var(--link-foreground);
+}
+
+.cyber-panel .centered-div {
+  text-align: center;
+}
+
+.cyber-panel {
+  box-sizing: border-box;
+  width: min(100%, 38rem);
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  border: 1px solid var(--cyber-border);
+  border-block-start: 2px solid var(--progress-bar-fill);
+  background:
+    linear-gradient(90deg, #a2edb408 1px, transparent 1px) 0 0 / 2rem 2rem,
+    linear-gradient(#a2edb408 1px, transparent 1px) 0 0 / 2rem 2rem,
+    #111b14;
+  box-shadow: 0 1.5rem 4rem #0006;
+  overflow-wrap: anywhere;
+}
+
+.cyber-panel h1 {
+  display: grid;
+  grid-template-columns: minmax(0.75rem, 1fr) minmax(0, auto) minmax(0.75rem, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  font-family: inherit;
+  line-height: 1.15;
+}
+
+.cyber-panel h1::before,
+.cyber-panel h1::after {
+  content: "";
+  height: 0.5rem;
+  border-block: 1px solid var(--cyber-border);
+  background: repeating-linear-gradient(130deg, transparent 0 4px, #a2edb43d 4px 5px);
+}
+
+.cyber-panel #image,
+.cyber-panel #app > img {
+  filter: drop-shadow(0 0.25rem 1rem #83e3a32b);
+}
+
+.cyber-panel #status {
+  line-height: 1.55;
+}
+
+.cyber-panel #progress {
+  display: none;
+  width: min(20rem, 90%);
+  height: 0.65rem;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  margin: 1rem 0 2rem;
+  outline: var(--progress-bar-outline);
+  outline-offset: 2px;
+  background: #223b35;
+  vertical-align: middle;
+}
+
+.cyber-panel .bar-inner {
+  width: 0;
+  height: 100%;
+  background-color: var(--progress-bar-fill);
+}
+
+.cyber-panel details {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--cyber-border);
+  background: #0c1519;
+  text-align: start;
+}
+
+.cyber-panel summary {
+  color: var(--link-foreground);
+  cursor: pointer;
+}
+
+.cyber-panel footer {
+  margin-block-start: 1.25rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--cyber-border);
+  color: #b5c6bf;
+  font-size: 0.825rem;
+}
+
+.cyber-panel footer p {
+  margin: 0.35rem 0;
+}
+
+.cyber-panel pre {
+  overflow: auto;
+  text-align: start;
+}
+
+.cyber-panel :focus-visible {
+  outline: 2px solid var(--progress-bar-fill);
+  outline-offset: 3px;
+}
+
+.cyber-dialog {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid var(--cyber-border);
+  border-block-start: 2px solid var(--progress-bar-fill);
+  background: #111b14;
+  color: var(--text);
+  font-family: var(--body-sans-font);
+  line-height: 1.55;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.cyber-dialog::backdrop {
+  background: #03090cdf;
+}
+
+.cyber-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link-foreground);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cyber-dialog h2 {
+  margin: 0;
+}
+
+.cyber-imprint {
+  white-space: pre-line;
+}
+
+.cyber-dialog form {
+  text-align: end;
+}
+
+.cyber-dialog-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cyber-dialog form button {
+  padding: 0.4rem 1.1rem;
+  border: 1px solid var(--progress-bar-fill);
+  background: var(--progress-bar-fill);
+  color: var(--progress-bar-label);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cyber-panel .bar-inner {
+    transition: none;
+  }
+}

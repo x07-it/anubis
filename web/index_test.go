@@ -45,10 +45,10 @@ func TestBasePrefixInLinks(t *testing.T) {
 
 			// Create test impressum
 			impressum := &config.Impressum{
-				Footer: "<p>Test footer</p>",
+				Footer: `<p>Test footer <a href="https://test.invalid/contact">contact</a></p>`,
 				Page: config.ImpressumPage{
 					Title: "Test Imprint",
-					Body:  "<p>Test imprint body</p>",
+					Body:  `<p>Test imprint body</p><img src="https://test.invalid/img"><iframe src="https://test.invalid/frame"></iframe><script>unexpected script</script>`,
 				},
 			}
 
@@ -72,9 +72,25 @@ func TestBasePrefixInLinks(t *testing.T) {
 				t.Errorf("honeypot link does not contain base prefix %q\noutput: %s", tt.wantInLink, output)
 			}
 
-			// Check that imprint link includes the base prefix
-			if !strings.Contains(output, `href="`+tt.wantInLink+`imprint`) {
-				t.Errorf("imprint link does not contain base prefix %q\noutput: %s", tt.wantInLink, output)
+			for _, fragment := range []string{
+				`href="` + tt.basePrefix + `/.within.website/x/xess/static/anubis-cyber.css?`,
+				`src="` + tt.basePrefix + `/.within.website/x/xess/static/anubis-dialog.js?`,
+				`data-cyber-dialog="anubis-info" aria-haspopup="dialog"`,
+				`data-cyber-dialog="anubis-imprint" aria-haspopup="dialog"`,
+				`id="anubis-info" aria-labelledby="anubis-info-title"`,
+				`id="anubis-imprint" aria-labelledby="anubis-imprint-title"`,
+				"Test imprint body",
+				"Test footer contact",
+			} {
+				if !strings.Contains(output, fragment) {
+					t.Errorf("rendered base is missing %q", fragment)
+				}
+			}
+			if strings.Contains(output, "https://test.invalid") || strings.Contains(output, "unexpected script") {
+				t.Error("rendered base includes active imprint markup")
+			}
+			if strings.Contains(output, localizer.T("version_info")) {
+				t.Error("rendered base includes the public version label")
 			}
 		})
 	}

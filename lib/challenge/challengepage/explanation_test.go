@@ -11,6 +11,7 @@ import (
 )
 
 func TestExplanationHTML(t *testing.T) {
+	const button = `<button type="button" class="cyber-link" data-cyber-dialog="anubis-info" aria-haspopup="dialog" aria-controls="anubis-info">`
 	for _, tt := range []struct {
 		name string
 		in   string
@@ -24,12 +25,12 @@ func TestExplanationHTML(t *testing.T) {
 		{
 			name: "wikipedia link",
 			in:   `called <a href="https://en.wikipedia.org/wiki/Proof_of_work">Proof of Work</a>.`,
-			want: `called <a href="https://en.wikipedia.org/wiki/Proof_of_work">Proof of Work</a>.`,
+			want: "called " + button + "Proof of Work</button>.",
 		},
 		{
 			name: "localized wikipedia link",
 			in:   `<a href="https://de.wikipedia.org/wiki/Proof_of_Work">Proof of Work</a>`,
-			want: `<a href="https://de.wikipedia.org/wiki/Proof_of_Work">Proof of Work</a>`,
+			want: button + "Proof of Work</button>",
 		},
 		{
 			name: "script tag",
@@ -49,7 +50,7 @@ func TestExplanationHTML(t *testing.T) {
 		{
 			name: "markup inside link text",
 			in:   `<a href="https://en.wikipedia.org/wiki/X"><img src=x onerror=alert(1)></a>`,
-			want: `<a href="https://en.wikipedia.org/wiki/X">&lt;img src=x onerror=alert(1)&gt;</a>`,
+			want: button + "&lt;img src=x onerror=alert(1)&gt;</button>",
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -60,9 +61,8 @@ func TestExplanationHTML(t *testing.T) {
 	}
 }
 
-// TestExplanationRendersLink makes sure no shipped translation of
-// simplified_explanation renders its Proof of Work link as escaped text.
-func TestExplanationRendersLink(t *testing.T) {
+// TestExplanationRendersDialogControl checks the active Proof of Work reference.
+func TestExplanationRendersDialogControl(t *testing.T) {
 	files, err := filepath.Glob("../../localization/locales/*.json")
 	if err != nil {
 		t.Fatal(err)
@@ -95,8 +95,8 @@ func TestExplanationRendersLink(t *testing.T) {
 			if strings.Contains(out, "&lt;a") || strings.Contains(out, "&lt;/a") {
 				t.Errorf("rendered explanation contains escaped anchor markup: %s", out)
 			}
-			if !strings.Contains(out, `<a href="https://`) {
-				t.Errorf("rendered explanation has no link: %s", out)
+			if !strings.Contains(out, `data-cyber-dialog="anubis-info"`) || strings.Contains(out, "wikipedia.org") {
+				t.Errorf("rendered explanation does not link only to the local dialog: %s", out)
 			}
 		})
 	}

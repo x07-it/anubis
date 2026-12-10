@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"github.com/TecharoHQ/anubis"
+	"github.com/TecharoHQ/anubis/lib/challenge/challengepage"
 	"github.com/TecharoHQ/anubis/lib/config"
 	"github.com/TecharoHQ/anubis/lib/localization"
 	"github.com/TecharoHQ/anubis/xess"
@@ -15,100 +16,100 @@ templ base(title string, body templ.Component, impressum *config.Impressum, hone
 		<head>
 			<title>{ title }</title>
 			<link rel="stylesheet" href={ anubis.BasePrefix + xess.URL }/>
+			<link rel="stylesheet" href={ anubis.BasePrefix + xess.BasePrefix + "static/anubis-cyber.css?cacheBuster=" + anubis.Version }/>
+			<script defer src={ anubis.BasePrefix + xess.BasePrefix + "static/anubis-dialog.js?cacheBuster=" + anubis.Version }></script>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<meta name="robots" content="noindex,nofollow"/>
 			for key, value := range ogTags {
 				<meta property={ key } content={ value }/>
 			}
-			<style>
-        body,
-        html {
-            height: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        .centered-div {
-            text-align: center;
-        }
-
-        #status {
-            font-variant-numeric: tabular-nums;
-        }
-
-        #progress {
-            display: none;
-            width: 90%;
-            width: min(20rem, 90%);
-            height: 2rem;
-            border-radius: 1rem;
-            overflow: hidden;
-            margin: 1rem 0 2rem;
-            outline-offset: 2px;
-            outline: #b16286 solid 4px;
-        }
-
-        .bar-inner {
-            background-color: #b16286;
-            height: 100%;
-            width: 0;
-            transition: width 0.25s ease-in;
-        }
-    	</style>
 			@templ.JSONScript("anubis_version", anubis.Version)
 			@templ.JSONScript("anubis_challenge", challenge)
 			@templ.JSONScript("anubis_base_prefix", anubis.BasePrefix)
 			@templ.JSONScript("anubis_public_url", anubis.PublicUrl)
 		</head>
-		<body id="top">
+		<body id="top" class="cyber-page">
 			if honeypot != nil && honeypot.Enabled {
 				@honeypotLink(anubis.BasePrefix + fmt.Sprintf("%shoneypot/%s/init", anubis.APIPrefix, uuid.NewString()))
 			}
-			<main>
+			<main class="cyber-panel" aria-labelledby="title">
 				<h1 id="title" class="centered-div">{ title }</h1>
 				@body
 				<footer>
 					<div class="centered-div">
 						<p>
-							{ localizer.T("protected_by") } <a href="https://github.com/TecharoHQ/anubis">Anubis</a> { localizer.T("protected_from") } <a
-	href="https://techaro.lol"
->Techaro</a>. { localizer.T("made_with") }.
+							{ localizer.T("protected_by") }
+							{ " " }
+							@dialogLink("anubis-info", "Anubis")
+							{ " " }
+							{ localizer.T("protected_from") }
+							{ " " }
+							@dialogLink("anubis-info", "Techaro")
+							{ " · " }
+							{ localizer.T("made_with") }.
 						</p>
-						<p>{ localizer.T("mascot_design") } <a href="https://bsky.app/profile/celphase.bsky.social">{ localizer.T("celphase") }</a>.</p>
+						<p>{ localizer.T("mascot_design") } { " " } @dialogLink("anubis-info", "Xenon007")</p>
 						if impressum != nil {
 							<p>
-								@templ.Raw(impressum.Footer)
-								-- <a href={ templ.SafeURL(anubis.BasePrefix + fmt.Sprintf("%simprint", anubis.APIPrefix)) }>Imprint</a>
+								{ impressumText(impressum.Footer) }
+								-- @dialogLink("anubis-imprint", impressum.Page.Title)
 							</p>
 						}
-						<p>{ localizer.T("version_info") } <code>{ anubis.Version }</code>.</p>
 					</div>
 				</footer>
 			</main>
+			<dialog class="cyber-dialog" id="anubis-info" aria-labelledby="anubis-info-title">
+				<h2 id="anubis-info-title">Anubis · Techaro</h2>
+				<p>@challengepage.ExplanationText(localizer)</p>
+				<p>{ localizer.T("mascot_design") } Xenon007.</p>
+				@dialogClose(localizer)
+			</dialog>
+			if impressum != nil {
+				<dialog class="cyber-dialog" id="anubis-imprint" aria-labelledby="anubis-imprint-title">
+					<h2 id="anubis-imprint-title">{ impressum.Page.Title }</h2>
+					<div class="cyber-imprint">{ impressumText(impressum.Page.Body) }</div>
+					@dialogClose(localizer)
+				</dialog>
+			}
 		</body>
 	</html>
 }
 
+templ dialogClose(localizer *localization.SimpleLocalizer) {
+	<form method="dialog">
+		<button type="submit" autofocus>{ localizer.T("close_dialog") }</button>
+	</form>
+}
+
+templ dialogLink(id, label string) {
+	<button type="button" class="cyber-link" data-cyber-dialog={ id } aria-haspopup="dialog" aria-controls={ id }>{ label }</button>
+}
+
 templ errorPage(message, mail, code string, localizer *localization.SimpleLocalizer) {
 	<div class="centered-div">
-		<img id="image" alt="Sad Anubis" style="width:100%;max-width:256px;" src={ anubis.BasePrefix + "/.within.website/x/cmd/anubis/static/img/reject.webp?cacheBuster=" + anubis.Version }/>
+		<img id="image" alt="" style="width:100%;max-width:256px;" src={ anubis.BasePrefix + "/.within.website/x/cmd/anubis/static/img/reject.webp?cacheBuster=" + anubis.Version }/>
 		<p>{ message }.</p>
 		if code != "" {
 			<code><pre>{ code }</pre></code>
 		}
 		if mail != "" {
 			<p>
-				<a href="/">{ localizer.T("go_home") }</a> { localizer.T("contact_webmaster") }
-				<a href={ "mailto:" + templ.SafeURL(mail) }>
-					{ mail }
-				</a>
+				@dialogLink("anubis-home", localizer.T("go_home")) { " " } { localizer.T("contact_webmaster") } { " " }
+				@dialogLink("anubis-contact", mail)
 			</p>
+			<dialog class="cyber-dialog" id="anubis-contact" aria-labelledby="anubis-contact-title">
+				<h2 id="anubis-contact-title">{ mail }</h2>
+				@dialogClose(localizer)
+			</dialog>
 		} else {
-			<p><a href="/">{ localizer.T("go_home") }</a></p>
+			<p>@dialogLink("anubis-home", localizer.T("go_home"))</p>
 		}
+		<dialog class="cyber-dialog" id="anubis-home" aria-label={ localizer.T("go_home") }>
+			<div class="cyber-dialog-actions">
+				<a href="/">{ localizer.T("go_home") }</a>
+				@dialogClose(localizer)
+			</div>
+		</dialog>
 	</div>
 }
 

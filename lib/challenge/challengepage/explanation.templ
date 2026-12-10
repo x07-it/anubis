@@ -5,6 +5,7 @@ import "github.com/TecharoHQ/anubis/lib/localization"
 // Explanation renders the "Why am I seeing this?" details block.
 templ Explanation(localizer *localization.SimpleLocalizer) {
 	<details>
+		<summary>{ localizer.T("why_am_i_seeing") }</summary>
 		<p>
 			@templ.Raw(explanationHTML(localizer.T("simplified_explanation")))
 		</p>
@@ -12,4 +13,8 @@ templ Explanation(localizer *localization.SimpleLocalizer) {
 			{ localizer.T("jshelter_note") }
 		</p>
 	</details>
+}
+
+templ ExplanationText(localizer *localization.SimpleLocalizer) {
+	@templ.Raw(explanationText(localizer.T("simplified_explanation")))
 }
