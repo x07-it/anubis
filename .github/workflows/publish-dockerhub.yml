@@ -1,0 +1,107 @@
+name: Publish to Docker Hub
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        required: true
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: false
+      DOCKERHUB_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dockerhub-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check publication settings
+        id: settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
+          COMMIT: ${{ inputs.commit || github.sha }}
+        run: |
+          if [[ -z "$DOCKERHUB_USERNAME" || -z "$DOCKERHUB_TOKEN" ]]; then
+            echo 'Docker Hub publication skipped: add DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.'
+            exit 0
+          fi
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$COMMIT" != "$main" ]]; then
+            echo 'Docker Hub publication skipped: main has advanced.'
+            exit 0
+          fi
+          namespace=${DOCKERHUB_NAMESPACE:-$DOCKERHUB_USERNAME}
+          printf 'image=%s/%s\n' "${namespace,,}" anubis >> "$GITHUB_OUTPUT"
+          printf 'commit=%s\n' "$COMMIT" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        if: steps.settings.outputs.commit != ''
+        with:
+          ref: ${{ steps.settings.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        if: steps.settings.outputs.commit != ''
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        if: steps.settings.outputs.commit != ''
+        with:
+          go-version-file: go.mod
+
+      - uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f
+        if: steps.settings.outputs.commit != ''
+        with:
+          cache: false
+          target: wasm32-unknown-unknown
+
+      - uses: bytecodealliance/actions/wasmtime/setup@9152e710e9f7182e4c29ad218e4f335a7b203613
+        if: steps.settings.outputs.commit != ''
+
+      - uses: ko-build/setup-ko@61b4d1d396f5b2e7d6bb6fefdce3dc38d1a13445
+        if: steps.settings.outputs.commit != ''
+
+      - name: Build Anubis assets
+        if: steps.settings.outputs.commit != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential brotli zstd
+          npm ci
+          npm run assets
+
+      - name: Log in to Docker Hub
+        if: steps.settings.outputs.commit != ''
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Anubis
+        if: steps.settings.outputs.commit != ''
+        env:
+          IMAGE: ${{ steps.settings.outputs.image }}
+          COMMIT: ${{ steps.settings.outputs.commit }}
+        run: |
+          export KO_DOCKER_REPO="docker.io/${IMAGE%/*}"
+          export VERSION=$(git describe --tags --always)
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          ko build --platform=linux/amd64,linux/arm64,linux/arm/v7 \
+            --base-import-paths --image-user=1000 --tags="latest,sha-$COMMIT" ./cmd/anubis
