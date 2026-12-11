@@ -13,7 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- This changes the project to: -->
 
+## v1.29.0: Y'mhitra Rhul
+
+This is a fairly minor release. The biggest improvements are in the WebAssembly department under the "Performance" header.
+
+The strict session binding patch has been reverted as it has caused more issues than it fixed. A future approach will be opt-in in the policy file.
+
+### Sponsors
+
 - Add Pawb Social LLC to the README and documentation Gold Tier sponsors and add a repository skill for sponsor logo submissions.
+
+### Localization
+
 - Add Slovak (sk) localization.
 
 ### Performance
@@ -28,8 +39,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With `--preserve-referer-query-param`, visits from Google, Bing, DuckDuckGo, Yahoo and Ecosia are now tagged as `<engine> / organic`: `utm_source` is set to the engine name (except for Ecosia, whose source is set to `ecosia.org`, matching Google Analytics) and `utm_medium` is set to `organic` instead of `referral`.
 - Anubis now also leaves the post-challenge redirect URL alone when it contains `gbraid` or `wbraid`, in addition to other parameters that carry campaign or referrer attribution.
 - The wasm2js flow now properly updates the progress bar.
+- Revert the strict session binding patch in the previous release as it was causing more problems than it fixed. A better approach will be worked on in the future.
+- Make localization failures non-fatal. Missing translations (including through fallback languages) will show the message ID instead, so if you see underscored_messages_like_this then there's something missing in the catalogs.
 
 ### Security
+
+- Anubis releases are now signed using the GPG key [`6E0A732DA389BD84A94671A950DECCC1CAFDD9B6`](./developer/crypto/package-signing-2026-12-05.asc). For more information about how Anubis uses GPG, please see the [Cryptography assets for the Anubis project](./developer/crypto/) page in the documentation.
+- Instead of signing each release asset individually, the Blake2b, sha256, and sha512 checksums of all release assets are clearsigned using the aforementioned GPG key in `DIGEST.b2sum`, `DIGEST.sha256`, and `DIGEST.sha512` files.
 
 #### golang.org/x/net -> v0.62.0 for CVE-2026-97045, CVE-2026-78661
 
